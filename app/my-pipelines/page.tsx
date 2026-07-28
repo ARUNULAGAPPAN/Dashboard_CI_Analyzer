@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import Topbar from "@/components/Topbar";
 import CategoryBadge from "@/components/CategoryBadge";
@@ -16,17 +15,13 @@ import {
   XCircle,
   CheckCircle2,
   AlertCircle,
-  User,
 } from "lucide-react";
 
-// Simulated current user — in a real app this comes from auth context
+// In a real app this comes from the auth/session context (e.g. GitLab OAuth)
 const CURRENT_USER = "vishaal.a";
 
 export default function MyPipelinesPage() {
-  const [selectedUser, setSelectedUser] = useState(CURRENT_USER);
-
-  const allUsers = Array.from(new Set(PIPELINES.map((p) => p.triggered_by)));
-  const myPipelines = PIPELINES.filter((p) => p.triggered_by === selectedUser);
+  const myPipelines = PIPELINES.filter((p) => p.triggered_by === CURRENT_USER);
 
   const failedCount = myPipelines.filter((p) => p.failed_jobs > 0).length;
   const devErrorCount = myPipelines.filter(
@@ -43,71 +38,49 @@ export default function MyPipelinesPage() {
     <div className="flex flex-col flex-1">
       <Topbar
         title="My Pipelines"
-        subtitle={`Viewing pipelines triggered by ${selectedUser}`}
+        subtitle={`Pipelines triggered by ${CURRENT_USER}`}
       />
 
       <main className="flex-1 p-6 space-y-6">
-        {/* User selector */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-            <User size={16} className="text-slate-400" />
-            <span className="text-sm text-slate-500">Viewing as:</span>
-            <select
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="text-sm font-semibold text-indigo-600 bg-transparent focus:outline-none cursor-pointer"
-            >
-              {allUsers.map((u) => (
-                <option key={u} value={u}>{u}</option>
-              ))}
-            </select>
-          </div>
-          <span className="text-xs text-slate-400">
-            {myPipelines.length} pipeline{myPipelines.length !== 1 ? "s" : ""} found
-          </span>
-        </div>
-
-        {/* Stats for this user */}
+        {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label="My Pipelines"
             value={myPipelines.length}
             sub="in last 30 days"
-            accent="border-indigo-500"
             icon={<Layers size={18} />}
+            iconBg="bg-indigo-50 text-indigo-600"
           />
           <StatCard
             label="Failed Pipelines"
             value={failedCount}
             sub="at least one failed job"
-            accent="border-red-500"
             icon={<XCircle size={18} />}
+            iconBg="bg-red-50 text-red-600"
           />
           <StatCard
             label="My Code Issues"
             value={devErrorCount}
             sub="developer_error failures"
-            accent="border-orange-500"
             icon={<AlertCircle size={18} />}
+            iconBg="bg-orange-50 text-orange-600"
           />
           <StatCard
-            label="Infra/Upstream"
+            label="Infra / Upstream"
             value={infraCount}
             sub="not your fault"
-            accent="border-green-500"
             icon={<CheckCircle2 size={18} />}
+            iconBg="bg-emerald-50 text-emerald-600"
           />
         </div>
 
-        {/* Clean-run banner if no failures */}
+        {/* Clean-run banner */}
         {failedCount === 0 && myPipelines.length > 0 && (
           <div className="bg-green-50 border border-green-200 rounded-xl px-5 py-4 flex items-center gap-3">
             <CheckCircle2 size={20} className="text-green-500 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold text-green-700">All clean!</p>
-              <p className="text-xs text-green-600 mt-0.5">
-                None of {selectedUser}'s pipelines have failures. Keep it up.
-              </p>
+              <p className="text-xs text-green-600 mt-0.5">All your pipelines are passing. Keep it up.</p>
             </div>
           </div>
         )}
@@ -115,11 +88,11 @@ export default function MyPipelinesPage() {
         {/* Dev-error spotlight */}
         {devErrorCount > 0 && (
           <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4">
-            <p className="text-sm font-semibold text-red-700 mb-2">
+            <p className="text-sm font-semibold text-red-700 mb-1">
               {devErrorCount} pipeline{devErrorCount > 1 ? "s" : ""} with code issues to fix
             </p>
             <p className="text-xs text-red-600">
-              These failures were classified as <strong>developer_error</strong> — meaning your commit caused the build or test to fail. Click through to see the exact file and line.
+              These were classified as <strong>developer_error</strong>. Your commit caused the failure. Click through to see the exact file and line, and use the agent-fix option.
             </p>
           </div>
         )}
@@ -128,9 +101,10 @@ export default function MyPipelinesPage() {
         <div className="space-y-3">
           {myPipelines.length === 0 && (
             <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-sm">
-              No pipelines found for <span className="font-medium">{selectedUser}</span>.
+              No pipelines found for <span className="font-medium">{CURRENT_USER}</span>.
             </div>
           )}
+
           {myPipelines.map((pipeline) => {
             const hasFailures = pipeline.failed_jobs > 0;
             const isMyFault = pipeline.classification_summary.developer_error > 0;
@@ -195,7 +169,7 @@ export default function MyPipelinesPage() {
                       </div>
 
                       {hasFailures && (
-                        <div className="flex items-center gap-1.5 mt-3">
+                        <div className="flex items-center gap-1.5 mt-3 flex-wrap">
                           {(Object.entries(pipeline.classification_summary) as [FailureCategory, number][])
                             .filter(([, count]) => count > 0)
                             .map(([cat, count]) => (
@@ -225,14 +199,14 @@ export default function MyPipelinesPage() {
           })}
         </div>
 
-        {/* Clean runs section */}
+        {/* Clean runs summary */}
         {cleanCount > 0 && (
           <div className="bg-white rounded-xl border border-slate-200 p-5">
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">
-              {cleanCount} Clean Run{cleanCount > 1 ? "s" : ""}
-            </h3>
-            <p className="text-xs text-slate-400">
-              {cleanCount} of {selectedUser}'s pipelines passed all jobs with no failures.
+            <p className="text-sm font-semibold text-slate-700">
+              {cleanCount} clean run{cleanCount > 1 ? "s" : ""}
+            </p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {cleanCount} of your pipelines passed all jobs with no failures.
             </p>
           </div>
         )}

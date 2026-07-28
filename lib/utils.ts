@@ -32,13 +32,13 @@ export const CATEGORY_DOT_COLORS: Record<FailureCategory | "mixed" | "clean", st
   clean: "bg-green-500",
 };
 
-// Colors used for recharts
+// Colors used for recharts — richer, more enterprise palette
 export const CHART_COLORS: Record<FailureCategory, string> = {
-  developer_error: "#ef4444",
-  infrastructure: "#f97316",
-  upstream_dependency: "#eab308",
-  flaky_test: "#a855f7",
-  configuration: "#3b82f6",
+  developer_error:     "#f43f5e",   // rose-500 — bold, clearly urgent
+  infrastructure:      "#f97316",   // orange-500
+  upstream_dependency: "#f59e0b",   // amber-500
+  flaky_test:          "#8b5cf6",   // violet-500
+  configuration:       "#3b82f6",   // blue-500
 };
 
 // ─── Time helpers ─────────────────────────────────────────────────────────────

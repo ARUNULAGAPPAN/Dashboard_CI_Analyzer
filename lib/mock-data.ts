@@ -181,7 +181,7 @@ export const JOB_CLASSIFICATIONS: Record<number, JobClassification[]> = {
       stage: "test",
       category: "infrastructure",
       confidence: 0.98,
-      summary: "Runner killed by OOM — job exceeded 4GB memory limit",
+      summary: "Runner killed by OOM. Job exceeded 4GB memory limit",
       details: "The integration test suite was terminated by the Linux OOM killer. Memory usage peaked at 4.1GB on a 4GB runner. Consider splitting test suites or requesting a larger runner.",
       root_cause: "Killed: oom-kill event(s) in system compaction. Process killed",
       relevant_file: null,
@@ -221,7 +221,7 @@ export const JOB_CLASSIFICATIONS: Record<number, JobClassification[]> = {
       stage: "test",
       category: "infrastructure",
       confidence: 0.97,
-      summary: "Disk full on CI runner — no space left on device",
+      summary: "Disk full on CI runner. No space left on device",
       details: "The runner's disk filled up during the test run. This caused test output to fail to write and the job to crash. Likely due to large test artifacts not being cleaned up from previous jobs.",
       root_cause: "Error: ENOSPC: no space left on device",
       relevant_file: null,
@@ -240,7 +240,7 @@ export const JOB_CLASSIFICATIONS: Record<number, JobClassification[]> = {
       stage: "build",
       category: "infrastructure",
       confidence: 0.91,
-      summary: "Docker daemon unresponsive — socket connection refused",
+      summary: "Docker daemon unresponsive. Socket connection refused",
       details: "The Docker build step could not connect to the Docker daemon. The daemon appears to have crashed or not started correctly on the shared runner.",
       root_cause: "Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
       relevant_file: null,
@@ -332,4 +332,9 @@ export function getClassificationsForPipeline(pipelineId: number): JobClassifica
 
 export function getPipelinesForUser(username: string): Pipeline[] {
   return PIPELINES.filter((p) => p.triggered_by === username);
+}
+
+/** Returns every failed job across all pipelines (used by the flat feed view). */
+export function getAllFailedJobs(): JobClassification[] {
+  return Object.values(JOB_CLASSIFICATIONS).flat();
 }
